@@ -42,9 +42,9 @@ tutti i risultati sono confrontabili anche con l'engagement spento.
 - Anteprima in stile gioco: `Population × (1 + City Bonus) = Your POP`.
 - Opzioni di upgrade: POP del singolo edificio, pezzi identici posseduti, boost prima/dopo con **autofill +50%** bidirezionale e modificabile, flag "livello già posseduto", costo in coins.
 - **Opzione migliore** entro il budget con POP finale, guadagno e coins spesi.
-- Confronto diretto: *non fare nulla* vs *singolo migliore* vs *coppia migliore* vs *combinazione migliore*. Con 50 Coin, ad esempio, il calcolatore confronta un upgrade da 50 Coin con la coppia di upgrade da 25 Coin ciascuno, usando il numero di edifici posseduti per ogni boost.
+- Confronto diretto di gruppi di qualsiasi dimensione: **1 vs 2, 3 vs 1, 3 vs 2, 2 vs 2** e combinazioni più grandi, entro il budget, usando il numero di edifici posseduti per ogni boost. Scegliendo la stessa dimensione, vengono confrontati il gruppo migliore e il secondo migliore.
 - Tabella con il **risultato finale di ogni opzione** presa da sola.
-- Top 5 combinazioni e box "vale la pena risparmiare?" per il meglio fuori budget.
+- Top 10 combinazioni e box "vale la pena risparmiare?" per il meglio fuori budget.
 - Ricerca esaustiva fino a 18 opzioni (il vincitore è esatto).
 - Salvataggio automatico nel browser (`localStorage`): i dati vengono ripristinati al rientro sullo **stesso browser e dispositivo**; non sono sincronizzati tra dispositivi.
 

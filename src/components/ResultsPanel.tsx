@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cn } from "@/utils/cn";
 import { PixelIcon } from "@/components/PixelIcon";
 import {
@@ -114,19 +115,236 @@ function ComparisonCard({
   );
 }
 
+function sizeLabel(size: number) {
+  return `${size} upgrade${size === 1 ? "" : "s"}`;
+}
+
+function GroupSizeSelect({
+  label,
+  value,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  onChange: (size: number) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="label opacity-70">{label}</span>
+      <select
+        aria-label={label}
+        className="text-input mt-1"
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+      >
+        {Array.from({ length: max }, (_, index) => index + 1).map((size) => (
+          <option key={size} value={size}>
+            {sizeLabel(size)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function GroupVerdict({
+  left,
+  right,
+  leftLabel,
+  rightLabel,
+}: {
+  left: ComboResult | null;
+  right: ComboResult | null;
+  leftLabel: string;
+  rightLabel: string;
+}) {
+  if (!left || !right) {
+    return (
+      <p className="mt-3 rounded-2xl bg-white/70 p-2.5 text-[12px] font-bold opacity-65">
+        Choose two affordable groups to compare them.
+      </p>
+    );
+  }
+
+  const difference = right.finalPop - left.finalPop;
+  if (Math.abs(difference) > 0.001) {
+    const rightWins = difference > 0;
+    const winner = rightWins ? right : left;
+    const loser = rightWins ? left : right;
+    const winnerLabel = rightWins ? rightLabel : leftLabel;
+    return (
+      <p className="mt-3 rounded-2xl bg-white/70 p-2.5 text-[12.5px] font-bold leading-snug">
+        <b>{winnerLabel}</b> wins by{" "}
+        <b className="text-leaf2">{fmtPop(Math.abs(difference))} POP</b> (
+        {fmtPop(winner.finalPop)} vs {fmtPop(loser.finalPop)} POP).
+      </p>
+    );
+  }
+
+  if (left.totalCost !== right.totalCost) {
+    const leftIsCheaper = left.totalCost < right.totalCost;
+    const cheaperLabel = leftIsCheaper ? leftLabel : rightLabel;
+    const saving = Math.abs(left.totalCost - right.totalCost);
+    return (
+      <p className="mt-3 rounded-2xl bg-white/70 p-2.5 text-[12.5px] font-bold leading-snug">
+        Both groups reach the same POP, but <b>{cheaperLabel}</b> costs{" "}
+        <b>{fmtCoins(saving)} 🪙</b> less.
+      </p>
+    );
+  }
+
+  return (
+    <p className="mt-3 rounded-2xl bg-white/70 p-2.5 text-[12.5px] font-bold leading-snug">
+      Both groups reach the same POP and cost the same.
+    </p>
+  );
+}
+
+function GroupComparisonPanel({
+  city,
+  comparison,
+  validCount,
+  now,
+}: {
+  city: CityInputs;
+  comparison: Comparison;
+  validCount: number;
+  now: number;
+}) {
+  const [leftSize, setLeftSize] = useState(1);
+  const [rightSize, setRightSize] = useState(2);
+  const maxSize = Math.max(1, validCount);
+  const left = Math.min(leftSize, maxSize);
+  const right = Math.min(rightSize, maxSize);
+  const sameSize = left === right;
+  const leftCombos = comparison.bySize?.[left - 1] ?? [];
+  const rightCombos = comparison.bySize?.[right - 1] ?? [];
+  const leftCombo = leftCombos[0] ?? null;
+  const rightCombo = sameSize
+    ? rightCombos[1] ?? null
+    : rightCombos[0] ?? null;
+  const leftLabel = `Best ${sizeLabel(left)}`;
+  const rightLabel = sameSize
+    ? `Next ${sizeLabel(right)}`
+    : `Best ${sizeLabel(right)}`;
+  const maxBar = Math.max(
+    now,
+    comparison.best?.finalPop ?? 0,
+    leftCombo?.finalPop ?? 0,
+    rightCombo?.finalPop ?? 0,
+    1,
+  );
+  const emptyFor = (size: number) =>
+    `No affordable combination with ${sizeLabel(size)}.`;
+  const best = comparison.best;
+
+  return (
+    <div className="panel p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="panel-head text-[17px]">
+            Compare any upgrade groups
+          </h3>
+          <p className="mt-1 max-w-[440px] text-[11.5px] font-bold leading-snug opacity-60">
+            Choose two group sizes — for example 3 vs 1, 3 vs 2 or 2 vs 2.
+            Choosing the same size compares the best and next-best groups.
+          </p>
+        </div>
+        <span className="chip bg-cream2 !text-[11px]">
+          {fmtCoins(city.budget)} 🪙 budget
+        </span>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <GroupSizeSelect
+          label="Group A"
+          value={left}
+          max={maxSize}
+          onChange={setLeftSize}
+        />
+        <GroupSizeSelect
+          label="Group B"
+          value={right}
+          max={maxSize}
+          onChange={setRightSize}
+        />
+      </div>
+
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <ComparisonCard
+          label={leftLabel}
+          combo={leftCombo}
+          budget={city.budget}
+          color="bg-sky2"
+          empty={emptyFor(left)}
+        />
+        <ComparisonCard
+          label={rightLabel}
+          combo={rightCombo}
+          budget={city.budget}
+          color="bg-grape2"
+          empty={
+            sameSize && rightCombos.length === 1
+              ? `No second affordable ${sizeLabel(right)} group.`
+              : emptyFor(right)
+          }
+        />
+      </div>
+
+      <GroupVerdict
+        left={leftCombo}
+        right={rightCombo}
+        leftLabel={leftLabel}
+        rightLabel={rightLabel}
+      />
+
+      <div className="mt-3 space-y-2.5">
+        <Bar label="Do nothing" value={now} max={maxBar} color="#F6E7C1" />
+        {leftCombo ? (
+          <Bar
+            label={leftLabel}
+            value={leftCombo.finalPop}
+            max={maxBar}
+            color="#9FD8F5"
+            note={`${fmtCoins(leftCombo.totalCost)} 🪙 · ${fmtSigned(leftCombo.gain)} POP`}
+          />
+        ) : null}
+        {rightCombo ? (
+          <Bar
+            label={rightLabel}
+            value={rightCombo.finalPop}
+            max={maxBar}
+            color="#B98CFF"
+            note={`${fmtCoins(rightCombo.totalCost)} 🪙 · ${fmtSigned(rightCombo.gain)} POP`}
+          />
+        ) : null}
+        {best ? (
+          <Bar
+            label={`Best overall (${sizeLabel(best.options.length)})`}
+            value={best.finalPop}
+            max={maxBar}
+            color="#FFC83D"
+            note={`${fmtCoins(best.totalCost)} 🪙 · ${fmtSigned(best.gain)} POP`}
+          />
+        ) : null}
+      </div>
+
+      {comparison.exact === false ? (
+        <p className="mt-2 text-[11px] font-bold opacity-60">
+          More than 18 options: this view uses a greedy approximation.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function ResultsPanel({ city, singles, comparison }: Props) {
-  const { best, bestSingle, bestPair, top, saveFor } = comparison;
+  const { best, top, saveFor } = comparison;
   const validSingles = singles.filter((s) => s.valid);
   const bestIds = new Set(best?.options.map((o) => o.id) ?? []);
   const now = currentPop(city);
-
-  const maxBar = Math.max(
-    now,
-    bestSingle?.finalPop ?? 0,
-    bestPair?.finalPop ?? 0,
-    best?.finalPop ?? 0,
-    1,
-  );
 
   const ranked = [...validSingles].sort((a, b) => b.finalPop - a.finalPop);
 
@@ -225,112 +443,13 @@ export function ResultsPanel({ city, singles, comparison }: Props) {
         )}
       </div>
 
-      {/* two upgrades vs one --------------------------------------- */}
-      <div className="panel p-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h3 className="panel-head text-[17px]">Two upgrades vs one</h3>
-            <p className="mt-1 max-w-[420px] text-[11.5px] font-bold leading-snug opacity-60">
-              Compare the best affordable single upgrade with the best pair.
-              Owned building counts and boost values are included in every
-              result.
-            </p>
-          </div>
-          <span className="chip bg-cream2 !text-[11px]">
-            {fmtCoins(city.budget)} 🪙 budget
-          </span>
-        </div>
-
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <ComparisonCard
-            label="One upgrade"
-            combo={bestSingle}
-            budget={city.budget}
-            color="bg-sky2"
-            empty="No single upgrade fits this budget."
-          />
-          <ComparisonCard
-            label="Two upgrades"
-            combo={bestPair}
-            budget={city.budget}
-            color="bg-grape2"
-            empty="No pair fits this budget."
-          />
-        </div>
-
-        {bestSingle && bestPair ? (
-          <p className="mt-3 rounded-2xl bg-white/70 p-2.5 text-[12.5px] font-bold leading-snug">
-            {bestPair.finalPop > bestSingle.finalPop ? (
-              <>
-                Two upgrades win by{" "}
-                <b className="text-leaf2">
-                  {fmtPop(bestPair.finalPop - bestSingle.finalPop)} POP
-                </b>
-                . The pair is the better use of your coins.
-              </>
-            ) : bestSingle.finalPop > bestPair.finalPop ? (
-              <>
-                One upgrade wins by{" "}
-                <b className="text-leaf2">
-                  {fmtPop(bestSingle.finalPop - bestPair.finalPop)} POP
-                </b>
-                . Spending the coins on one upgrade gives the higher final POP.
-              </>
-            ) : bestPair.totalCost < bestSingle.totalCost ? (
-              <>
-                Both reach the same POP, but the pair costs{" "}
-                <b>{fmtCoins(bestSingle.totalCost - bestPair.totalCost)} 🪙</b>{" "}
-                less.
-              </>
-            ) : bestSingle.totalCost < bestPair.totalCost ? (
-              <>
-                Both reach the same POP, but the single upgrade costs{" "}
-                <b>{fmtCoins(bestPair.totalCost - bestSingle.totalCost)} 🪙</b>{" "}
-                less.
-              </>
-            ) : (
-              <>Both options reach the same POP and cost the same.</>
-            )}
-          </p>
-        ) : (
-          <p className="mt-3 rounded-2xl bg-white/70 p-2.5 text-[12px] font-bold opacity-65">
-            {bestSingle || bestPair
-              ? "Only one type of plan fits your budget. Add coins to compare both."
-              : "No upgrade combination fits your budget yet."}
-          </p>
-        )}
-
-        {best && (
-          <div className="mt-3 space-y-2.5">
-            <Bar label="Do nothing" value={now} max={maxBar} color="#F6E7C1" />
-            {bestSingle && (
-              <Bar
-                label={`Best single: ${bestSingle.options[0].name || "upgrade"}`}
-                value={bestSingle.finalPop}
-                max={maxBar}
-                color="#9FD8F5"
-                note={`${fmtCoins(bestSingle.totalCost)} 🪙 · ${fmtSigned(bestSingle.gain)} POP`}
-              />
-            )}
-            {bestPair && (
-              <Bar
-                label="Best pair of upgrades"
-                value={bestPair.finalPop}
-                max={maxBar}
-                color="#B98CFF"
-                note={`${fmtCoins(bestPair.totalCost)} 🪙 · ${fmtSigned(bestPair.gain)} POP · ${bestPair.options.map((o) => o.name || "upgrade").join(" + ")}`}
-              />
-            )}
-            <Bar
-              label={`Best overall (${best.options.length} upgrade${best.options.length === 1 ? "" : "s"})`}
-              value={best.finalPop}
-              max={maxBar}
-              color="#FFC83D"
-              note={`${fmtCoins(best.totalCost)} 🪙 · ${fmtSigned(best.gain)} POP`}
-            />
-          </div>
-        )}
-      </div>
+      {/* compare any group sizes ----------------------------------- */}
+      <GroupComparisonPanel
+        city={city}
+        comparison={comparison}
+        validCount={validSingles.length}
+        now={now}
+      />
 
       {/* every option, standalone ---------------------------------- */}
       <div className="panel p-4">
@@ -410,7 +529,8 @@ export function ResultsPanel({ city, singles, comparison }: Props) {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="font-display text-[14px]">
-                      #{i + 1} · {fmtPop(c.finalPop)} POP{" "}
+                      #{i + 1} · {sizeLabel(c.options.length)} ·{" "}
+                      {fmtPop(c.finalPop)} POP{" "}
                       <span className="text-leaf2">
                         ({fmtSigned(c.gain)})
                       </span>

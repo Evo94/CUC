@@ -285,8 +285,9 @@ export default function App() {
                 Upgrade Coins, exactly as the game shows them. Results follow
                 the game formula, Population × (1 + City Bonus), with the
                 Engagement boost left out (it is not always active). The
-                comparator tries every combination and tells you whether two
-                small upgrades beat one big expensive one.
+                comparator tries every combination and compares any groups —
+                3 vs 1, 3 vs 2, 2 vs 2 and more — to find the best use of your
+                coins.
               </p>
             </div>
 
