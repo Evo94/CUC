@@ -1,5 +1,9 @@
 # Cashopolis Upgrade Comparator
 
+All'avvio e dopo **Reset** il calcolatore parte con **Population, City Bonus e
+Coin a 0** e **nessun edificio precompilato**. L'esempio è facoltativo e va
+caricato manualmente.
+
 Comparatore semplice: inserisci la **Population** base mostrata nel popup del
 gioco (es. 40.047), il **City Bonus %** "from buildings" (es. 36.35) e gli
 **Upgrade Coins** disponibili, poi aggiungi le varie opzioni di upgrade (POP
@@ -41,7 +45,8 @@ tutti i risultati sono confrontabili anche con l'engagement spento.
 - Confronto diretto: *non fare nulla* vs *singolo migliore* vs *coppia migliore* vs *combinazione migliore*. Con 50 Coin, ad esempio, il calcolatore confronta un upgrade da 50 Coin con la coppia di upgrade da 25 Coin ciascuno, usando il numero di edifici posseduti per ogni boost.
 - Tabella con il **risultato finale di ogni opzione** presa da sola.
 - Top 5 combinazioni e box "vale la pena risparmiare?" per il meglio fuori budget.
-- Ricerca esaustiva fino a 18 opzioni (il vincitore è esatto), salvataggio automatico nel browser (localStorage).
+- Ricerca esaustiva fino a 18 opzioni (il vincitore è esatto).
+- Salvataggio automatico nel browser (`localStorage`): i dati vengono ripristinati al rientro sullo **stesso browser e dispositivo**; non sono sincronizzati tra dispositivi.
 
 ## Sviluppo
 
