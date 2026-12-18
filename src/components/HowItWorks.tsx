@@ -55,13 +55,12 @@ export function HowItWorks() {
         <div className="rounded-2xl border-[3px] border-ink/15 bg-white p-3">
           <h3 className="font-display text-[15px]">4 · How the winner is picked</h3>
           <p className="mt-1 text-[12.5px] font-bold leading-snug opacity-75">
-            The comparator tries <b>every affordable combination</b> — including
-            <b> one upgrade versus two</b> — and keeps the one with the highest
-            final POP inside your Upgrade Coin budget. Each option uses its
-            owned building count to calculate the correct boost. For example,
-            with 50 coins it compares one 50-coin upgrade with two 25-coin
-            upgrades. Each option counts once and should target a different
-            building level.
+            The comparator tries <b>every affordable combination</b> and lets
+            you compare <b>any group sizes</b> — 3 vs 1, 3 vs 2, 2 vs 2 and
+            larger groups — inside your Upgrade Coin budget. Each option uses
+            its owned building count to calculate the correct boost. Choosing
+            the same size compares the best and next-best groups. Each option
+            counts once and should target a different building level.
           </p>
         </div>
       </div>

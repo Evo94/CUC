@@ -159,7 +159,7 @@ export function evaluateOption(
 }
 
 /* ------------------------------------------------------------------ */
-/* combination search: "two small upgrades vs one big expensive one"   */
+/* combination search: compare any group sizes                          */
 /* ------------------------------------------------------------------ */
 
 export interface ComboResult {
@@ -208,6 +208,9 @@ export interface Comparison {
   best: ComboResult | null;
   bestSingle: ComboResult | null;
   bestPair: ComboResult | null;
+  /** Affordable combinations grouped by exact size, best first in each group.
+   * Index 0 contains singles, index 1 contains pairs, and so on. */
+  bySize: ComboResult[][];
   /** top combinations within budget, best first */
   top: ComboResult[];
   /** best combination that costs MORE than the budget (worth saving for?) */
@@ -231,6 +234,7 @@ export function compareOptions(
     best: null,
     bestSingle: null,
     bestPair: null,
+    bySize: [],
     top: [],
     saveFor: null,
     searched: 0,
@@ -292,20 +296,22 @@ export function compareOptions(
 
   within.sort((a, b) => b.finalPop - a.finalPop || a.totalCost - b.totalCost);
   const best = within[0] ?? null;
-  const bestSingle =
-    within
-      .filter((c) => c.options.length === 1)
-      .sort((a, b) => b.finalPop - a.finalPop)[0] ?? null;
-  const bestPair =
-    within
-      .filter((c) => c.options.length === 2)
-      .sort((a, b) => b.finalPop - a.finalPop)[0] ?? null;
+  const bySize: ComboResult[][] = Array.from(
+    { length: valid.length },
+    () => [],
+  );
+  for (const combo of within) {
+    bySize[combo.options.length - 1].push(combo);
+  }
+  const bestSingle = bySize[0]?.[0] ?? null;
+  const bestPair = bySize[1]?.[0] ?? null;
 
   return {
     best,
     bestSingle,
     bestPair,
-    top: within.slice(0, 5),
+    bySize,
+    top: within.slice(0, 10),
     saveFor,
     searched,
     exact,
