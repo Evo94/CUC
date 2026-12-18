@@ -19,16 +19,23 @@ import {
 
 const KEY = "merge-compare-v2";
 const LEGACY_KEY = "merge-compare-v1";
+const STORAGE_VERSION = 3;
 
 interface State {
   city: CityInputs;
   options: UpgradeOption[];
 }
 
-const EMPTY: State = {
-  city: { basePop: 0, cityBonus: 0, budget: 15000 },
+interface SavedState {
+  version?: number;
+  city?: Record<string, number>;
+  options?: UpgradeOption[];
+}
+
+const createEmptyState = (): State => ({
+  city: { basePop: 0, cityBonus: 0, budget: 0 },
   options: [],
-};
+});
 
 /** demo city = the figures of the in-game "Population" popup (40.047 x 1.364) */
 const DEMO: State = {
@@ -81,6 +88,34 @@ const DEMO: State = {
   ],
 };
 
+/** Identify the example saved by earlier versions, without hiding player data. */
+function isDemoState(value: SavedState): boolean {
+  const city = value.city;
+  const options = value.options;
+  if (!city || !options) return false;
+
+  return (
+    city.basePop === DEMO.city.basePop &&
+    city.cityBonus === DEMO.city.cityBonus &&
+    city.budget === DEMO.city.budget &&
+    options.length === DEMO.options.length &&
+    options.every((option, index) => {
+      const demo = DEMO.options[index];
+      return (
+        option.id === demo.id &&
+        option.name === demo.name &&
+        option.icon === demo.icon &&
+        option.popEach === demo.popEach &&
+        option.owned === demo.owned &&
+        option.boostBefore === demo.boostBefore &&
+        option.boostAfter === demo.boostAfter &&
+        option.alreadyOwned === demo.alreadyOwned &&
+        option.cost === demo.cost
+      );
+    })
+  );
+}
+
 /** quick-add templates: icon + name only — every number is typed from the game */
 const PRESETS: { name: string; icon: IconName }[] = [
   { name: "House", icon: "house" },
@@ -96,15 +131,20 @@ const PRESETS: { name: string; icon: IconName }[] = [
 function loadState(): State {
   try {
     const raw = localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY);
-    if (!raw) return DEMO;
-    const parsed = JSON.parse(raw) as {
-      city?: Record<string, number>;
-      options?: UpgradeOption[];
-    };
-    if (!parsed || !parsed.city || !Array.isArray(parsed.options)) return DEMO;
-    const c = parsed.city;
-    if (!parsed.options.length && !c.basePop && !c.cityPop) return DEMO;
+    if (!raw) return createEmptyState();
 
+    const parsed = JSON.parse(raw) as SavedState;
+    if (!parsed || !parsed.city || !Array.isArray(parsed.options)) {
+      return createEmptyState();
+    }
+
+    // Earlier versions saved the built-in example without a version. Discard
+    // only that exact example; real player data is migrated and preserved.
+    if (parsed.version !== STORAGE_VERSION && isDemoState(parsed)) {
+      return createEmptyState();
+    }
+
+    const c = parsed.city;
     // v1 saved "cityPop" = POP shown in game (already boosted) and "totalBoost"
     const cityBonus = Math.max(0, c.cityBonus ?? c.totalBoost ?? 0);
     const basePop = Math.max(
@@ -116,14 +156,14 @@ function loadState(): State {
       city: {
         basePop,
         cityBonus,
-        budget: Math.max(0, c.budget ?? EMPTY.city.budget),
+        budget: Math.max(0, c.budget ?? 0),
       },
       options: parsed.options.map((o) => ({
         id: o.id ?? uid(),
         name: o.name ?? "",
         icon: o.icon ?? "house",
         popEach: o.popEach ?? 0,
-        owned: o.owned ?? 2,
+        owned: o.owned ?? 0,
         boostBefore: o.boostBefore ?? 0,
         boostAfter: o.boostAfter ?? 0,
         alreadyOwned: o.alreadyOwned ?? false,
@@ -131,7 +171,7 @@ function loadState(): State {
       })),
     };
   } catch {
-    return DEMO;
+    return createEmptyState();
   }
 }
 
@@ -140,7 +180,10 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({ ...state, version: STORAGE_VERSION }),
+      );
     } catch {
       /* storage disabled */
     }
@@ -173,7 +216,7 @@ export default function App() {
           icon: preset?.icon ?? "house",
           // numbers are never invented: type what the game shows
           popEach: 0,
-          owned: 2,
+          owned: 0,
           boostBefore: 0,
           boostAfter: 0,
           alreadyOwned: false,
@@ -282,7 +325,7 @@ export default function App() {
               city={state.city}
               onChange={(city) => setState((s) => ({ ...s, city }))}
               onDemo={() => setState(DEMO)}
-              onReset={() => setState(EMPTY)}
+              onReset={() => setState(createEmptyState())}
             />
 
             <div className="panel p-4">

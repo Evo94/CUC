@@ -79,6 +79,11 @@ export function SetupPanel({ city, onChange, onDemo, onReset }: Props) {
           active.
         </p>
       </div>
+
+      <p className="mt-3 text-[11px] font-bold leading-snug opacity-60">
+        Automatic saving in this browser: your entries are kept when you return
+        on the same device. They are not synced to another browser or device.
+      </p>
     </div>
   );
 }
